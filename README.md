@@ -139,8 +139,10 @@ $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
 $bytes = New-Object byte[] 32
 $rng.GetBytes($bytes)
 $rng.Dispose()
-[Convert]::ToBase64String($bytes)
+[BitConverter]::ToString($bytes).Replace('-', '').ToLower()
 ```
+
+Telegram allows `secret_token` characters from `A-Z`, `a-z`, `0-9`, `-`, and `_`. The hexadecimal example above contains only Telegram-safe characters.
 
 Use the same secret in Vercel and when registering the Telegram webhook.
 
