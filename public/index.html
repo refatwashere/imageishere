@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <meta name="description" content="Generate AI images with Image is Here on Telegram.">
+  <title>Image is Here</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f8fafc;
+      --muted: #b7c0ce;
+      --panel: #171d29;
+      --line: #303849;
+      --accent: #efb63f;
+      --accent-ink: #171208;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      font-family: "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 18% 20%, rgba(239, 182, 63, 0.12), transparent 28rem),
+        linear-gradient(135deg, #0d1118 0%, #151a24 70%, #1e2633 100%);
+    }
+
+    main {
+      width: min(680px, 100%);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(23, 29, 41, 0.94);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.32);
+      overflow: hidden;
+    }
+
+    .content {
+      padding: 48px;
+    }
+
+    .eyebrow {
+      margin: 0 0 12px;
+      color: var(--accent);
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: Georgia, serif;
+      font-size: clamp(2.4rem, 8vw, 4.8rem);
+      line-height: 0.96;
+      letter-spacing: 0;
+    }
+
+    p {
+      max-width: 560px;
+      margin: 20px 0 0;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 28px;
+    }
+
+    a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 10px 16px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      color: var(--ink);
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    a.primary {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      border-top: 1px solid var(--line);
+      padding: 16px 48px;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    @media (max-width: 620px) {
+      .content { padding: 32px 24px; }
+      footer { padding: 14px 24px; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="content">
+      <p class="eyebrow">Telegram image generator</p>
+      <h1>Image is Here</h1>
+      <p>Send a text prompt to generate an image. The bot uses Perchance and Browserless, with a secure Vercel webhook.</p>
+      <div class="actions">
+        <a class="primary" href="https://t.me/imageishere_bot">Open Telegram bot</a>
+        <a href="/api/webhook">Webhook status</a>
+      </div>
+    </div>
+    <footer>
+      <span>Robiul Islam Refat</span>
+      <a href="https://github.com/refatwashere/imageishere">GitHub</a>
+    </footer>
+  </main>
+</body>
+</html>
