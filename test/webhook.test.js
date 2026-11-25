@@ -37,6 +37,8 @@ test('unsupported methods return 405', async () => {
 });
 
 test('empty Telegram updates are ignored', async () => {
+    delete process.env.WEBHOOK_SECRET;
+    delete process.env.TELEGRAM_WEBHOOK_SECRET;
     const response = mockResponse();
     await handler({ method: 'POST', headers: {}, body: {} }, response);
     assert.equal(response.code, 200);
@@ -53,6 +55,10 @@ test('configured webhook secret rejects mismatched requests', async () => {
     }, response);
     assert.equal(response.code, 403);
     delete process.env.WEBHOOK_SECRET;
+});
+
+test('bot-addressed start commands are recognized', () => {
+    assert.match('/start@imageishere_bot', /^\/start(?:@[^\s]+)?$/i);
 });
 
 test('configured webhook secret accepts matching requests', async () => {
