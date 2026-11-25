@@ -6,11 +6,11 @@ Image is Here is a public Telegram image-generation bot. It sends text prompts f
 
 - Developer: Robiul Islam Refat
 - Organization: refatseducare
-- GitHub: https://github.com/refatwashere
-- Website: https://www.refatishere.free.nf
-- Email: refatseducare@gmail.com
-- Telegram bot: https://t.me/imageishere_bot
-- Repository: https://github.com/refatwashere/imageishere
+- GitHub: <https://github.com/refatwashere>
+- Website: <https://www.refatishere.free.nf>
+- Email: <refatseducare@gmail.com>
+- Telegram bot: <https://t.me/imageishere_bot>
+- Repository: <https://github.com/refatwashere/imageishere>
 - Deployment: Public
 
 ## Table of Contents
@@ -98,7 +98,7 @@ BotFather settings do not set the Vercel environment variables or register the w
 
 ## Create the Browserless Account
 
-1. Open https://chrome.browserless.io.
+1. Open <https://chrome.browserless.io>.
 2. Create or sign in to the account.
 3. Open the API or dashboard section.
 4. Copy the Browserless API key.
@@ -166,7 +166,7 @@ Stop polling with `Ctrl+C`. Do not run local polling and a Telegram webhook at t
 
 ### Import the repository
 
-1. Open https://vercel.com.
+1. Open <https://vercel.com>.
 2. Select **Add New Project**.
 3. Import `refatwashere/imageishere` from GitHub.
 4. Leave the framework preset on **Other** or no-framework when prompted.
@@ -178,7 +178,7 @@ Stop polling with `Ctrl+C`. Do not run local polling and a Telegram webhook at t
 Open **Project Settings > Environment Variables**, then add:
 
 | Variable | Required | Purpose |
-|---|---:|---|
+| --- | ---: | --- |
 | `TELEGRAM_BOT_TOKEN` | Yes | Authenticates Telegram Bot API requests |
 | `WEBHOOK_SECRET` | Recommended | Validates Telegram's `secret_token` header |
 | `BROWSERLESS_KEY` | Yes | Authenticates Browserless requests |
@@ -301,7 +301,7 @@ Use Vercel **Logs** or **Runtime Logs** and look for:
 
 ### Test in Telegram
 
-1. Open https://t.me/imageishere_bot or the username created in BotFather.
+1. Open <https://t.me/imageishere_bot> or the username created in BotFather.
 2. Send `/start`.
 3. Send `/help`.
 4. Send `/about`.
@@ -318,7 +318,7 @@ Do not send explicit, hateful, abusive, or illegal content. The bot should remai
 ### Bot commands
 
 | Command or message | Behavior |
-|---|---|
+| --- | --- |
 | `/start` | Sends the welcome message |
 | `/help` | Sends usage instructions |
 | `/about` | Sends project and developer information |
