@@ -70,3 +70,41 @@ A public Telegram bot that turns text prompts into images using Perchance AI and
 ## Repository
 
 https://github.com/refatwashere/imageishere.git
+
+
+## Vercel Webhook Deployment
+
+Deploy this repository to Vercel, then add these environment variables in **Project Settings > Environment Variables**:
+
+- `TELEGRAM_BOT_TOKEN`
+- `BROWSERLESS_KEY`
+- `BROWSERLESS_URL` (optional, defaults to `https://chrome.browserless.io`)
+- `PERCHANCE_URL` (optional)
+
+The webhook route is [`api/webhook.js`](api/webhook.js). It is available at:
+
+```text
+https://<your-vercel-domain>/api/webhook
+```
+
+After deployment, register the webhook:
+
+```powershell
+$token = "YOUR_TELEGRAM_BOT_TOKEN"
+$url = "https://<your-vercel-domain>/api/webhook"
+Invoke-RestMethod -Method Post -Uri "https://api.telegram.org/bot$token/setWebhook" -ContentType "application/json" -Body (@{ url = $url } | ConvertTo-Json)
+```
+
+Verify the webhook status:
+
+```powershell
+Invoke-RestMethod "https://api.telegram.org/bot$token/getWebhookInfo"
+```
+
+## Project Structure
+
+- `api/webhook.js` - Vercel Telegram webhook handler
+- `lib/image-generator.js` - shared Browserless/Perchance image generator
+- `bot.js` - optional local long-polling mode
+- `vercel.json` - Vercel function configuration
+- `code.js` - compatibility entry point
