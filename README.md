@@ -135,7 +135,11 @@ PERCHANCE_URL=https://perchance.org/ai-text-to-image-generator
 Generate a strong webhook secret with PowerShell:
 
 ```powershell
-[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+$rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+$bytes = New-Object byte[] 32
+$rng.GetBytes($bytes)
+$rng.Dispose()
+[Convert]::ToBase64String($bytes)
 ```
 
 Use the same secret in Vercel and when registering the Telegram webhook.
