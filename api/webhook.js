@@ -38,6 +38,14 @@ module.exports = async function handler(req, res) {
         return res.status(405).json({ error: 'Method not allowed' });
     }
 
+    const configuredSecret = process.env.TELEGRAM_WEBHOOK_SECRET;
+    if (configuredSecret) {
+        const suppliedSecret = req.headers?.['x-telegram-bot-api-secret-token'];
+        if (suppliedSecret !== configuredSecret) {
+            return res.status(403).json({ error: 'Forbidden' });
+        }
+    }
+
     const update = req.body;
     const message = update?.message;
     const chatId = message?.chat?.id;
@@ -70,6 +78,11 @@ module.exports = async function handler(req, res) {
 
     if (!text || text.startsWith('/')) {
         return res.status(200).json({ status: 'ignored' });
+    }
+
+    if (text.length > 500) {
+        await sendTelegramMessage(chatId, 'Please keep your prompt to 500 characters or fewer.').catch(() => {});
+        return res.status(200).json({ status: 'prompt_too_long' });
     }
 
     let loadingMessageId;

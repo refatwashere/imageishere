@@ -39,6 +39,11 @@ bot.on('message', async (ctx) => {
     const text = msg?.text;
 
     if (chatId && typeof text === 'string' && text.trim() && !text.startsWith('/')) {
+        if (text.trim().length > 500) {
+            await ctx.reply('Please keep your prompt to 500 characters or fewer.');
+            return;
+        }
+
         const loadingMsg = await ctx.reply('⏳ Generating image... This may take up to 60 seconds.');
 
         try {

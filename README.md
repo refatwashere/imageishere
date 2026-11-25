@@ -36,6 +36,7 @@ A public Telegram bot that turns text prompts into images using Perchance AI and
 
    ```env
    TELEGRAM_BOT_TOKEN=your_telegram_bot_token
+   TELEGRAM_WEBHOOK_SECRET=choose_a_long_random_secret
    BROWSERLESS_KEY=your_browserless_api_key
    BROWSERLESS_URL=https://chrome.browserless.io
    PERCHANCE_URL=https://perchance.org/ai-text-to-image-generator
@@ -58,12 +59,18 @@ A public Telegram bot that turns text prompts into images using Perchance AI and
 
 - `npm start` - start the bot
 - `npm run dev` - start with Nodemon
-- `npm run check` - validate bot JavaScript syntax
+- `npm run check` - validate JavaScript syntax
+- `npm test` - run webhook tests
+- `npm run vercel:dev` - run the Vercel project locally
 
 ## Project Structure
 
-- `bot.js` - Telegram bot and image-generation logic
+- `api/webhook.js` - Vercel Telegram webhook handler
+- `lib/image-generator.js` - shared Browserless/Perchance generator
+- `bot.js` - optional local long-polling mode
+- `test/webhook.test.js` - webhook behavior tests
 - `package.json` - package metadata and scripts
+- `vercel.json` - Vercel function configuration
 - `.env.example` - public environment variable template
 - `.gitignore` - secrets and generated files excluded from Git
 
@@ -77,6 +84,7 @@ https://github.com/refatwashere/imageishere.git
 Deploy this repository to Vercel, then add these environment variables in **Project Settings > Environment Variables**:
 
 - `TELEGRAM_BOT_TOKEN`
+- `TELEGRAM_WEBHOOK_SECRET` (recommended)
 - `BROWSERLESS_KEY`
 - `BROWSERLESS_URL` (optional, defaults to `https://chrome.browserless.io`)
 - `PERCHANCE_URL` (optional)
@@ -92,7 +100,10 @@ After deployment, register the webhook:
 ```powershell
 $token = "YOUR_TELEGRAM_BOT_TOKEN"
 $url = "https://<your-vercel-domain>/api/webhook"
-Invoke-RestMethod -Method Post -Uri "https://api.telegram.org/bot$token/setWebhook" -ContentType "application/json" -Body (@{ url = $url } | ConvertTo-Json)
+$secret = "YOUR_TELEGRAM_WEBHOOK_SECRET"
+
+$body = @{ url = $url; secret_token = $secret } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri "https://api.telegram.org/bot$token/setWebhook" -ContentType "application/json" -Body $body
 ```
 
 Verify the webhook status:
@@ -101,10 +112,12 @@ Verify the webhook status:
 Invoke-RestMethod "https://api.telegram.org/bot$token/getWebhookInfo"
 ```
 
-## Project Structure
+## Testing
 
-- `api/webhook.js` - Vercel Telegram webhook handler
-- `lib/image-generator.js` - shared Browserless/Perchance image generator
-- `bot.js` - optional local long-polling mode
-- `vercel.json` - Vercel function configuration
-- `code.js` - compatibility entry point
+Run syntax, behavior, and dependency checks:
+
+```bash
+npm run check
+npm test
+npm audit --omit=dev
+```

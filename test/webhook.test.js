@@ -1,0 +1,56 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const handler = require('../api/webhook');
+
+function mockResponse() {
+    return {
+        code: 200,
+        body: undefined,
+        headers: {},
+        status(code) {
+            this.code = code;
+            return this;
+        },
+        json(body) {
+            this.body = body;
+            return this;
+        },
+        setHeader(name, value) {
+            this.headers[name] = value;
+        }
+    };
+}
+
+test('GET health check returns service status', async () => {
+    const response = mockResponse();
+    await handler({ method: 'GET', headers: {}, body: {} }, response);
+    assert.equal(response.code, 200);
+    assert.equal(response.body.status, 'ok');
+});
+
+test('unsupported methods return 405', async () => {
+    const response = mockResponse();
+    await handler({ method: 'PUT', headers: {}, body: {} }, response);
+    assert.equal(response.code, 405);
+    assert.equal(response.headers.Allow, 'GET, POST');
+});
+
+test('empty Telegram updates are ignored', async () => {
+    const response = mockResponse();
+    await handler({ method: 'POST', headers: {}, body: {} }, response);
+    assert.equal(response.code, 200);
+    assert.deepEqual(response.body, { status: 'ignored' });
+});
+
+test('configured webhook secret rejects mismatched requests', async () => {
+    process.env.TELEGRAM_WEBHOOK_SECRET = 'test-secret';
+    const response = mockResponse();
+    await handler({
+        method: 'POST',
+        headers: { 'x-telegram-bot-api-secret-token': 'wrong-secret' },
+        body: { message: { chat: { id: 123 }, text: '/start' } }
+    }, response);
+    assert.equal(response.code, 403);
+    delete process.env.TELEGRAM_WEBHOOK_SECRET;
+});

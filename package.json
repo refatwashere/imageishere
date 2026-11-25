@@ -1,6 +1,6 @@
 {
   "name": "imageishere-bot",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Telegram bot that generates images using Perchance AI via Browserless",
   "main": "bot.js",
   "author": "Robiul Islam Refat <refatseducare@gmail.com>",
@@ -20,7 +20,8 @@
   "scripts": {
     "start": "node bot.js",
     "dev": "nodemon bot.js",
-    "check": "node --check bot.js && node --check api/webhook.js && node --check lib/image-generator.js",
+    "check": "node --check bot.js && node --check api/webhook.js && node --check lib/image-generator.js && node --check test/webhook.test.js",
+    "test": "node --test",
     "vercel:dev": "vercel dev"
   },
   "dependencies": {
