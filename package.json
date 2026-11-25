@@ -1,0 +1,33 @@
+{
+  "name": "imageishere-bot",
+  "version": "1.1.0",
+  "description": "Telegram bot that generates images using Perchance AI via Browserless",
+  "main": "bot.js",
+  "author": "Robiul Islam Refat <refatseducare@gmail.com>",
+  "organization": "refatseducare",
+  "homepage": "https://www.refatishere.free.nf",
+  "telegram": "https://t.me/imageishere_bot",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/refatwashere/imageishere.git"
+  },
+  "license": "UNLICENSED",
+  "private": false,
+  "deployment": "public",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node bot.js",
+    "dev": "nodemon bot.js",
+    "check": "node --check bot.js"
+  },
+  "dependencies": {
+    "axios": "^1.21.1",
+    "dotenv": "^18.0.10",
+    "node-telegram-bot-api": "^2.4.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  }
+}
