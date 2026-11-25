@@ -47,6 +47,12 @@ module.exports = async function handler(req, res) {
     }
 
     const update = req.body;
+    console.log('Telegram update received:', JSON.stringify({
+        update_id: update?.update_id,
+        chat_id: update?.message?.chat?.id,
+        text: update?.message?.text
+    }));
+
     const message = update?.message;
     const chatId = message?.chat?.id;
     const text = typeof message?.text === 'string' ? message.text.trim() : '';
@@ -61,17 +67,22 @@ module.exports = async function handler(req, res) {
         return res.status(500).json({ error: 'Server configuration error' });
     }
 
-    if (text === '/start') {
-        await sendTelegramMessage(chatId, 'Welcome to Image is Here!\n\nSend a text prompt and I’ll generate an image with Perchance AI.\n\nUse /help for commands.').catch(() => {});
+    if (/^\/start(?:@[^\s]+)?$/i.test(text)) {
+        try {
+            await sendTelegramMessage(chatId, 'Welcome to Image is Here!\n\nSend a text prompt and I’ll generate an image with Perchance AI.\n\nUse /help for commands.');
+        } catch (error) {
+            console.error('Failed to send /start response:', error.response?.data || error.message);
+            return res.status(500).json({ error: 'Telegram response failed' });
+        }
         return res.status(200).json({ status: 'ok' });
     }
 
-    if (text === '/help') {
+    if (/^\/help(?:@[^\s]+)?$/i.test(text)) {
         await sendTelegramMessage(chatId, 'How to use:\n• Send a clear image prompt\n• Wait while the image is generated\n• Use /about for project information').catch(() => {});
         return res.status(200).json({ status: 'ok' });
     }
 
-    if (text === '/about') {
+    if (/^\/about(?:@[^\s]+)?$/i.test(text)) {
         await sendTelegramMessage(chatId, 'Image is Here\nDeveloper: Robiul Islam Refat\nOrganization: refatseducare\nWebsite: https://www.refatishere.free.nf\nGitHub: https://github.com/refatwashere/imageishere').catch(() => {});
         return res.status(200).json({ status: 'ok' });
     }
