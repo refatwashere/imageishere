@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 
 const handler = require('../api/webhook');
 
+
 function mockResponse() {
     return {
         code: 200,
@@ -55,6 +56,18 @@ test('configured webhook secret rejects mismatched requests', async () => {
     }, response);
     assert.equal(response.code, 403);
     delete process.env.WEBHOOK_SECRET;
+});
+
+test('inline mode returns a prompt article', () => {
+    const results = handler.buildInlineResults('A red fox in snow');
+    assert.equal(results.length, 1);
+    assert.equal(results[0].type, 'article');
+    assert.match(results[0].title, /Generate/);
+});
+
+test('empty inline queries return instructions', () => {
+    const results = handler.buildInlineResults('');
+    assert.equal(results[0].id, 'imageishere-instructions');
 });
 
 test('bot-addressed start commands are recognized', () => {

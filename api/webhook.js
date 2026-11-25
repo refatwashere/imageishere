@@ -20,6 +20,54 @@ async function sendTelegramChatAction(chatId, action = 'upload_photo') {
     }, { timeout: 10000 }).catch(() => {});
 }
 
+async function answerInlineQuery(inlineQueryId, results, options = {}) {
+    const token = process.env.TELEGRAM_BOT_TOKEN;
+    await axios.post(`https://api.telegram.org/bot${token}/answerInlineQuery`, {
+        inline_query_id: inlineQueryId,
+        results,
+        cache_time: 5,
+        is_personal: true,
+        ...options
+    }, { timeout: 10000 });
+}
+
+function buildInlineResults(prompt) {
+    const cleanPrompt = (prompt || '').trim().slice(0, 500);
+
+    if (!cleanPrompt) {
+        return [{
+            type: 'article',
+            id: 'imageishere-instructions',
+            title: 'Describe an image for Image is Here',
+            description: 'Enter a subject, setting, style, and lighting.',
+            input_message_content: {
+                message_text: 'Open @imageishere_bot and send a description to generate an image.'
+            },
+            reply_markup: {
+                inline_keyboard: [[{ text: 'Open Image is Here', url: 'https://t.me/imageishere_bot?start=inline' }]]
+            }
+        }];
+    }
+
+    return [
+        {
+            type: 'article',
+            id: `generate-${Buffer.from(cleanPrompt).toString('base64url').slice(0, 64)}`,
+            title: 'Generate this image',
+            description: cleanPrompt,
+            input_message_content: {
+                message_text: `Create an image with this prompt:\n\n${cleanPrompt}`
+            },
+            reply_markup: {
+                inline_keyboard: [[{
+                    text: 'Generate in Image is Here',
+                    url: `https://t.me/imageishere_bot?start=inline_${encodeURIComponent(cleanPrompt.slice(0, 48)).replace(/%/g, '')}`
+                }]]
+            }
+        }
+    ];
+}
+
 async function answerTelegramCallback(callbackQueryId, text) {
     const token = process.env.TELEGRAM_BOT_TOKEN;
     await axios.post(`https://api.telegram.org/bot${token}/answerCallbackQuery`, {
@@ -59,6 +107,10 @@ async function ensureBotInterface() {
             }, { timeout: 10000 }),
             axios.post(`${baseUrl}/setChatMenuButton`, {
                 menu_button: { type: 'commands' }
+            }, { timeout: 10000 }),
+            axios.post(`${baseUrl}/setMySettings`, {
+                supports_inline_queries: true,
+                inline_query_placeholder: 'Describe an image to generate...'
             }, { timeout: 10000 })
         ]);
     })();
@@ -129,6 +181,20 @@ module.exports = async function handler(req, res) {
         chat_id: update?.message?.chat?.id,
         text: update?.message?.text
     }));
+
+    const inlineQuery = update?.inline_query;
+    if (inlineQuery) {
+        try {
+            await answerInlineQuery(
+                inlineQuery.id,
+                buildInlineResults(inlineQuery.query),
+                { switch_pm_text: 'Open Image is Here', switch_pm_parameter: 'inline' }
+            );
+        } catch (error) {
+            console.error('Failed to answer inline query:', error.response?.data || error.message);
+        }
+        return res.status(200).json({ status: 'ok' });
+    }
 
     const callback = update?.callback_query;
     if (callback) {
@@ -259,3 +325,5 @@ module.exports = async function handler(req, res) {
         }
     }
 };
+
+module.exports.buildInlineResults = buildInlineResults;
