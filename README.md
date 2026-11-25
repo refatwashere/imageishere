@@ -83,9 +83,15 @@ about - Show developer and project information
 Send the command list through `/setcommands`, selecting the bot and pasting:
 
 ```text
-start - Start the bot
-help - Show usage instructions
+start - Start the bot and show options
+generate - Get image-generation instructions
+examples - Show useful prompt examples
+help - Show usage and troubleshooting help
+status - Check bot service status
 about - Show developer and project information
+website - Open the public website
+support - Get project support information
+cancel - Cancel the current prompt instruction
 ```
 
 Recommended bot description:
@@ -241,7 +247,7 @@ $secret = "YOUR_WEBHOOK_SECRET"
 $body = @{
     url = $webhookUrl
     secret_token = $secret
-    allowed_updates = @("message")
+    allowed_updates = @("message", "callback_query")
     drop_pending_updates = $true
 } | ConvertTo-Json
 
@@ -262,7 +268,7 @@ curl -X POST "https://api.telegram.org/bot<YOUR_TELEGRAM_BOT_TOKEN>/setWebhook" 
   -d '{
     "url":"https://<your-vercel-domain>/api/webhook",
     "secret_token":"<YOUR_WEBHOOK_SECRET>",
-    "allowed_updates":["message"],
+    "allowed_updates":["message","callback_query"],
     "drop_pending_updates":true
   }'
 ```
@@ -289,7 +295,7 @@ Confirm:
 - `has_custom_certificate` is false
 - `pending_update_count` is 0 or decreasing
 - `last_error_message` is empty
-- `allowed_updates` contains `message`
+- `allowed_updates` contains `message` and `callback_query`
 
 ### Check recent webhook errors
 
