@@ -294,36 +294,37 @@ module.exports = async function handler(req, res) {
         return res.status(200).json({ status: 'prompt_too_long' });
     }
 
-    let loadingMessageId;
+    void (async () => {
+        let loadingMessageId;
 
-    try {
-        await sendTelegramChatAction(chatId, 'upload_photo');
+        try {
+            await sendTelegramChatAction(chatId, 'upload_photo');
 
-        const loading = await axios.post(
-            `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`,
-            { chat_id: chatId, text: '⏳ Generating image... This may take up to 60 seconds.' },
-            { timeout: 10000 }
-        );
-        loadingMessageId = loading.data?.result?.message_id;
+            const loading = await axios.post(
+                `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`,
+                { chat_id: chatId, text: '⏳ Generating image... This may take up to 60 seconds.' },
+                { timeout: 10000 }
+            );
+            loadingMessageId = loading.data?.result?.message_id;
 
-        const imageUrl = await generateImageViaPerchance(text);
+            const imageUrl = await generateImageViaPerchance(text);
 
-        await sendTelegramPhoto(
-            chatId,
-            imageUrl,
-            `✨ Generated Image\n\nPrompt: ${text}`
-        );
-
-        return res.status(200).json({ status: 'ok' });
-    } catch (error) {
-        console.error('Webhook image generation failed:', error.response?.data || error.message);
-        await sendTelegramMessage(chatId, '💥 Error generating image. Please try again later.').catch(() => {});
-        return res.status(200).json({ status: 'error' });
-    } finally {
-        if (loadingMessageId) {
-            await deleteTelegramMessage(chatId, loadingMessageId);
+            await sendTelegramPhoto(
+                chatId,
+                imageUrl,
+                `✨ Generated Image\n\nPrompt: ${text}`
+            );
+        } catch (error) {
+            console.error('Webhook image generation failed:', error.response?.data || error.message);
+            await sendTelegramMessage(chatId, '💥 Error generating image. Please try again later.').catch(() => {});
+        } finally {
+            if (loadingMessageId) {
+                await deleteTelegramMessage(chatId, loadingMessageId);
+            }
         }
-    }
+    })();
+
+    return res.status(200).json({ status: 'accepted' });
 };
 
 module.exports.buildInlineResults = buildInlineResults;
