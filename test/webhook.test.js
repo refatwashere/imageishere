@@ -58,6 +58,13 @@ test('configured webhook secret rejects mismatched requests', async () => {
     delete process.env.WEBHOOK_SECRET;
 });
 
+test('fallback image URLs are valid public URLs', () => {
+    const { getFallbackImageUrl } = require('../lib/image-generator');
+    const url = getFallbackImageUrl('A red fox in a snowy forest');
+    assert.match(url, /^https:\/\/image\.pollinations\.ai\/prompt\/A%20red%20fox/);
+    assert.match(url, /[?&]nologo=true/);
+});
+
 test('inline mode returns a prompt article', () => {
     const results = handler.buildInlineResults('A red fox in snow');
     assert.equal(results.length, 1);
