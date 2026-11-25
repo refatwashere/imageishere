@@ -36,7 +36,7 @@ A public Telegram bot that turns text prompts into images using Perchance AI and
 
    ```env
    TELEGRAM_BOT_TOKEN=your_telegram_bot_token
-   TELEGRAM_WEBHOOK_SECRET=choose_a_long_random_secret
+   WEBHOOK_SECRET=choose_a_long_random_secret
    BROWSERLESS_KEY=your_browserless_api_key
    BROWSERLESS_URL=https://chrome.browserless.io
    PERCHANCE_URL=https://perchance.org/ai-text-to-image-generator
@@ -81,10 +81,12 @@ https://github.com/refatwashere/imageishere.git
 
 ## Vercel Webhook Deployment
 
+Telegram does not expose a separate webhook-secret field in BotFather. Use Telegram's `secret_token` parameter when registering the webhook instead. Telegram then adds `X-Telegram-Bot-API-Secret-Token` to each update request.
+
 Deploy this repository to Vercel, then add these environment variables in **Project Settings > Environment Variables**:
 
 - `TELEGRAM_BOT_TOKEN`
-- `TELEGRAM_WEBHOOK_SECRET` (recommended)
+- `WEBHOOK_SECRET` (recommended Telegram `secret_token` value)
 - `BROWSERLESS_KEY`
 - `BROWSERLESS_URL` (optional, defaults to `https://chrome.browserless.io`)
 - `PERCHANCE_URL` (optional)
@@ -100,7 +102,7 @@ After deployment, register the webhook:
 ```powershell
 $token = "YOUR_TELEGRAM_BOT_TOKEN"
 $url = "https://<your-vercel-domain>/api/webhook"
-$secret = "YOUR_TELEGRAM_WEBHOOK_SECRET"
+$secret = "YOUR_WEBHOOK_SECRET"
 
 $body = @{ url = $url; secret_token = $secret } | ConvertTo-Json
 Invoke-RestMethod -Method Post -Uri "https://api.telegram.org/bot$token/setWebhook" -ContentType "application/json" -Body $body

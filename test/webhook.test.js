@@ -44,7 +44,7 @@ test('empty Telegram updates are ignored', async () => {
 });
 
 test('configured webhook secret rejects mismatched requests', async () => {
-    process.env.TELEGRAM_WEBHOOK_SECRET = 'test-secret';
+    process.env.WEBHOOK_SECRET = 'test-secret';
     const response = mockResponse();
     await handler({
         method: 'POST',
@@ -52,5 +52,18 @@ test('configured webhook secret rejects mismatched requests', async () => {
         body: { message: { chat: { id: 123 }, text: '/start' } }
     }, response);
     assert.equal(response.code, 403);
-    delete process.env.TELEGRAM_WEBHOOK_SECRET;
+    delete process.env.WEBHOOK_SECRET;
+});
+
+test('configured webhook secret accepts matching requests', async () => {
+    process.env.WEBHOOK_SECRET = 'test-secret';
+    const response = mockResponse();
+    await handler({
+        method: 'POST',
+        headers: { 'x-telegram-bot-api-secret-token': 'test-secret' },
+        body: {}
+    }, response);
+    assert.equal(response.code, 200);
+    assert.deepEqual(response.body, { status: 'ignored' });
+    delete process.env.WEBHOOK_SECRET;
 });

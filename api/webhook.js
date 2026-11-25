@@ -38,7 +38,7 @@ module.exports = async function handler(req, res) {
         return res.status(405).json({ error: 'Method not allowed' });
     }
 
-    const configuredSecret = process.env.TELEGRAM_WEBHOOK_SECRET;
+    const configuredSecret = process.env.WEBHOOK_SECRET || process.env.TELEGRAM_WEBHOOK_SECRET;
     if (configuredSecret) {
         const suppliedSecret = req.headers?.['x-telegram-bot-api-secret-token'];
         if (suppliedSecret !== configuredSecret) {
