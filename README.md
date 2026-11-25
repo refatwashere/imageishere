@@ -319,11 +319,19 @@ Do not send explicit, hateful, abusive, or illegal content. The bot should remai
 
 ### Bot commands
 
+The bot registers these commands automatically through Telegram's `setMyCommands` API, also setting the public description and commands menu button.
+
 | Command or message | Behavior |
 | --- | --- |
 | `/start` | Sends the welcome message |
 | `/help` | Sends usage instructions |
 | `/about` | Sends project and developer information |
+| `/generate` | Explains prompt format |
+| `/examples` | Shows prompt examples |
+| `/status` | Checks public service status |
+| `/website` | Opens the public website |
+| `/support` | Shows support contact information |
+| `/cancel` | Confirms that no prompt session is active |
 | Normal text | Starts Browserless image generation |
 | Unknown `/command` | Ignored |
 

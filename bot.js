@@ -19,19 +19,99 @@ if (!BROWSERLESS_KEY) {
 
 const bot = new Bot(TOKEN);
 
+const localCommands = [
+    { command: 'start', description: 'Start the bot and show options' },
+    { command: 'generate', description: 'Get image-generation instructions' },
+    { command: 'examples', description: 'Show useful prompt examples' },
+    { command: 'help', description: 'Show usage and troubleshooting help' },
+    { command: 'status', description: 'Check bot service status' },
+    { command: 'about', description: 'Show developer and project information' },
+    { command: 'website', description: 'Open the public website' },
+    { command: 'support', description: 'Get project support information' }
+];
+
+function localKeyboard() {
+    return {
+        inline_keyboard: [
+            [{ text: 'Generate', callback_data: 'generate' }, { text: 'Examples', callback_data: 'examples' }],
+            [{ text: 'Help', callback_data: 'help' }, { text: 'About', callback_data: 'about' }],
+            [{ text: 'Status', callback_data: 'status' }, { text: 'Website', url: 'https://imageishere.vercel.app/' }]
+        ]
+    };
+}
+
+Promise.allSettled([
+    bot.api.setMyCommands({ commands: localCommands }),
+    bot.api.setMyDescription({ description: 'Generate AI images from text prompts using Perchance and Browserless.' }),
+    bot.api.setMyShortDescription({ short_description: 'Create AI images directly in Telegram.' }),
+    bot.api.setChatMenuButton({ menu_button: { type: 'commands' } })
+]).catch(() => {});
+
 // --- TELEGRAM HANDLERS ---
 
 bot.command('start', (ctx) => ctx.reply(
-    'Welcome to Image is Here!\n\nSend a text prompt and I’ll generate an image with Perchance AI.\n\nUse /help for commands.'
+    'Welcome to Image is Here!\n\nSend a text prompt or choose an option below.\n\nTips:\n• Describe the subject and setting\n• Add style and lighting\n• Keep prompts under 500 characters',
+    { reply_markup: localKeyboard() }
 ));
 
 bot.command('help', (ctx) => ctx.reply(
-    'How to use:\n• Send a clear image prompt\n• Wait while the image is generated\n• Use /about for project information'
+    'How to use:\n• Send a clear image prompt\n• Wait while the image is generated\n• Prompts are limited to 500 characters\n• Use /examples for ideas or /status for service information',
+    { reply_markup: localKeyboard() }
+));
+
+bot.command('generate', (ctx) => ctx.reply(
+    'Send a clear prompt. A useful format is:\n\nSubject + setting + style + lighting + camera details',
+    { reply_markup: localKeyboard() }
+));
+
+bot.command('examples', (ctx) => ctx.reply(
+    'Try one of these prompts:\n\n• A red fox in a snowy forest, cinematic lighting\n• A cyberpunk city at night, neon rain\n• A watercolor mountain landscape\n• A friendly astronaut exploring a colorful planet',
+    { reply_markup: localKeyboard() }
+));
+
+bot.command('status', (ctx) => ctx.reply(
+    'Image is Here is connected to Telegram and the image service. Send /generate or enter a normal text prompt to test it.',
+    { reply_markup: localKeyboard() }
+));
+
+bot.command('website', (ctx) => ctx.reply(
+    'Website: https://imageishere.vercel.app/',
+    { reply_markup: { inline_keyboard: [[{ text: 'Open website', url: 'https://imageishere.vercel.app/' }]] } }
+));
+
+bot.command('support', (ctx) => ctx.reply(
+    'Support:\n• Email: refatseducare@gmail.com\n• GitHub: https://github.com/refatwashere/imageishere\n\nInclude the prompt type and a brief error description.',
+    { reply_markup: localKeyboard() }
+));
+
+bot.command('cancel', (ctx) => ctx.reply(
+    'There is no active prompt session to cancel. Send /generate or enter a new prompt.',
+    { reply_markup: localKeyboard() }
 ));
 
 bot.command('about', (ctx) => ctx.reply(
     'Image is Here\nDeveloper: Robiul Islam Refat\nOrganization: refatseducare\nWebsite: https://www.refatishere.free.nf\nGitHub: https://github.com/refatwashere/imageishere'
 ));
+
+bot.on('callback_query', async (ctx) => {
+    const chatId = ctx.callbackQuery?.message?.chat?.id;
+    const data = ctx.callbackQuery?.data;
+    await bot.api.answerCallbackQuery({ callback_query_id: ctx.callbackQuery.id, text: 'Opening option...' }).catch(() => {});
+
+    if (!chatId) return;
+
+    if (data === 'generate') {
+        await ctx.reply('Send a clear image prompt. For example:\n\nA red fox in a snowy forest, cinematic lighting', { reply_markup: localKeyboard() });
+    } else if (data === 'examples') {
+        await ctx.reply('Try one of these prompts:\n\n• A cyberpunk city at night, neon rain\n• A watercolor fox in a forest\n• A modern glass house in the mountains', { reply_markup: localKeyboard() });
+    } else if (data === 'help') {
+        await ctx.reply('Send any normal text message to generate an image. Prompts are limited to 500 characters.', { reply_markup: localKeyboard() });
+    } else if (data === 'status') {
+        await ctx.reply('Image is Here is connected to Telegram and the image service.', { reply_markup: localKeyboard() });
+    } else if (data === 'about') {
+        await ctx.reply('Image is Here\nDeveloper: Robiul Islam Refat\nOrganization: refatseducare\nWebsite: https://www.refatishere.free.nf\nGitHub: https://github.com/refatwashere/imageishere', { reply_markup: localKeyboard() });
+    }
+});
 
 bot.on('message', async (ctx) => {
     const msg = ctx.message;
@@ -44,7 +124,10 @@ bot.on('message', async (ctx) => {
             return;
         }
 
-        const loadingMsg = await ctx.reply('⏳ Generating image... This may take up to 60 seconds.');
+        await bot.api.sendChatAction({ chat_id: chatId, action: 'upload_photo' }).catch(() => {});
+        const loadingMsg = await ctx.reply('⏳ Generating image... This may take up to 60 seconds.', {
+            reply_markup: localKeyboard()
+        });
 
         try {
             const imageUrl = await generateImageViaPerchance(text.trim());

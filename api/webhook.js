@@ -3,12 +3,86 @@ require('dotenv').config();
 const axios = require('axios');
 const { generateImageViaPerchance } = require('../lib/image-generator');
 
-async function sendTelegramMessage(chatId, text) {
+async function sendTelegramMessage(chatId, text, options = {}) {
     const token = process.env.TELEGRAM_BOT_TOKEN;
     await axios.post(`https://api.telegram.org/bot${token}/sendMessage`, {
         chat_id: chatId,
-        text
+        text,
+        ...options
     }, { timeout: 10000 });
+}
+
+async function sendTelegramChatAction(chatId, action = 'upload_photo') {
+    const token = process.env.TELEGRAM_BOT_TOKEN;
+    await axios.post(`https://api.telegram.org/bot${token}/sendChatAction`, {
+        chat_id: chatId,
+        action
+    }, { timeout: 10000 }).catch(() => {});
+}
+
+async function answerTelegramCallback(callbackQueryId, text) {
+    const token = process.env.TELEGRAM_BOT_TOKEN;
+    await axios.post(`https://api.telegram.org/bot${token}/answerCallbackQuery`, {
+        callback_query_id: callbackQueryId,
+        text
+    }, { timeout: 10000 }).catch(() => {});
+}
+
+const botCommands = [
+    { command: 'start', description: 'Start the bot and show options' },
+    { command: 'generate', description: 'Get image-generation instructions' },
+    { command: 'examples', description: 'Show useful prompt examples' },
+    { command: 'help', description: 'Show usage and troubleshooting help' },
+    { command: 'status', description: 'Check bot service status' },
+    { command: 'about', description: 'Show developer and project information' },
+    { command: 'website', description: 'Open the public Image is Here website' },
+    { command: 'support', description: 'Get project support information' }
+];
+
+let botInterfaceSetup;
+
+async function ensureBotInterface() {
+    if (botInterfaceSetup) return botInterfaceSetup;
+
+    const token = process.env.TELEGRAM_BOT_TOKEN;
+    if (!token) throw new Error('Missing TELEGRAM_BOT_TOKEN');
+
+    botInterfaceSetup = (async () => {
+        const baseUrl = `https://api.telegram.org/bot${token}`;
+        await Promise.allSettled([
+            axios.post(`${baseUrl}/setMyCommands`, { commands: botCommands }, { timeout: 10000 }),
+            axios.post(`${baseUrl}/setMyDescription`, {
+                description: 'Generate AI images from text prompts using Perchance and Browserless. Send a prompt or choose a command to begin.'
+            }, { timeout: 10000 }),
+            axios.post(`${baseUrl}/setMyShortDescription`, {
+                short_description: 'Create AI images directly in Telegram.'
+            }, { timeout: 10000 }),
+            axios.post(`${baseUrl}/setChatMenuButton`, {
+                menu_button: { type: 'commands' }
+            }, { timeout: 10000 })
+        ]);
+    })();
+
+    return botInterfaceSetup;
+}
+
+function mainKeyboard() {
+    return {
+        inline_keyboard: [
+            [
+                { text: 'Generate', callback_data: 'generate' },
+                { text: 'Examples', callback_data: 'examples' }
+            ],
+            [
+                { text: 'Help', callback_data: 'help' },
+                { text: 'About', callback_data: 'about' }
+            ],
+            [
+                { text: 'Status', callback_data: 'status' },
+                { text: 'Website', url: 'https://imageishere.vercel.app/' }
+            ]
+        ]
+    };
 }
 
 async function sendTelegramPhoto(chatId, photo, caption) {
@@ -30,6 +104,7 @@ async function deleteTelegramMessage(chatId, messageId) {
 
 module.exports = async function handler(req, res) {
     if (req.method === 'GET') {
+        ensureBotInterface().catch(() => {});
         return res.status(200).json({ status: 'ok', service: 'Image is Here webhook' });
     }
 
@@ -46,12 +121,37 @@ module.exports = async function handler(req, res) {
         }
     }
 
+    ensureBotInterface().catch(() => {});
+
     const update = req.body;
     console.log('Telegram update received:', JSON.stringify({
         update_id: update?.update_id,
         chat_id: update?.message?.chat?.id,
         text: update?.message?.text
     }));
+
+    const callback = update?.callback_query;
+    if (callback) {
+        const chatId = callback.message?.chat?.id;
+        const data = callback.data;
+        await answerTelegramCallback(callback.id, 'Opening option...');
+
+        if (!chatId) return res.status(200).json({ status: 'ignored' });
+
+        if (data === 'generate') {
+            await sendTelegramMessage(chatId, 'Send a clear image prompt. For example:\n\nA red fox in a snowy forest, cinematic lighting', { reply_markup: mainKeyboard() });
+        } else if (data === 'examples') {
+            await sendTelegramMessage(chatId, 'Prompt examples:\n\n• A cyberpunk city at night, neon rain\n• A watercolor fox in a forest\n• A modern glass house in the mountains\n• A friendly dragon reading a book', { reply_markup: mainKeyboard() });
+        } else if (data === 'help') {
+            await sendTelegramMessage(chatId, 'Send any normal text message to generate an image. Prompts are limited to 500 characters.\n\nCommands:\n/start — welcome and options\n/generate — prompt instructions\n/examples — prompt ideas\n/status — service status\n/help — usage help\n/about — project information\n/website — open the website\n/support — support information', { reply_markup: mainKeyboard() });
+        } else if (data === 'status') {
+            await sendTelegramMessage(chatId, 'Image is Here is connected to Telegram and Vercel. Send /generate or enter a prompt to test image generation.', { reply_markup: mainKeyboard() });
+        } else if (data === 'about') {
+            await sendTelegramMessage(chatId, 'Image is Here\nDeveloper: Robiul Islam Refat\nOrganization: refatseducare\nWebsite: https://www.refatishere.free.nf\nGitHub: https://github.com/refatwashere/imageishere', { reply_markup: mainKeyboard() });
+        }
+
+        return res.status(200).json({ status: 'ok' });
+    }
 
     const message = update?.message;
     const chatId = message?.chat?.id;
@@ -69,7 +169,7 @@ module.exports = async function handler(req, res) {
 
     if (/^\/start(?:@[^\s]+)?$/i.test(text)) {
         try {
-            await sendTelegramMessage(chatId, 'Welcome to Image is Here!\n\nSend a text prompt and I’ll generate an image with Perchance AI.\n\nUse /help for commands.');
+            await sendTelegramMessage(chatId, 'Welcome to Image is Here!\n\nSend a text prompt or choose an option below.\n\nTips:\n• Describe the subject and setting\n• Add style and lighting\n• Keep prompts under 500 characters', { reply_markup: mainKeyboard() });
         } catch (error) {
             console.error('Failed to send /start response:', error.response?.data || error.message);
             return res.status(500).json({ error: 'Telegram response failed' });
@@ -78,12 +178,44 @@ module.exports = async function handler(req, res) {
     }
 
     if (/^\/help(?:@[^\s]+)?$/i.test(text)) {
-        await sendTelegramMessage(chatId, 'How to use:\n• Send a clear image prompt\n• Wait while the image is generated\n• Use /about for project information').catch(() => {});
+        await sendTelegramMessage(chatId, 'How to use:\n• Send a clear image prompt\n• Wait while the image is generated\n• Prompts are limited to 500 characters\n• Use /examples for ideas or /status for service information', { reply_markup: mainKeyboard() }).catch(() => {});
         return res.status(200).json({ status: 'ok' });
     }
 
     if (/^\/about(?:@[^\s]+)?$/i.test(text)) {
         await sendTelegramMessage(chatId, 'Image is Here\nDeveloper: Robiul Islam Refat\nOrganization: refatseducare\nWebsite: https://www.refatishere.free.nf\nGitHub: https://github.com/refatwashere/imageishere').catch(() => {});
+        return res.status(200).json({ status: 'ok' });
+    }
+
+    if (/^\/generate(?:@[^\s]+)?$/i.test(text)) {
+        await sendTelegramMessage(chatId, 'Send a clear prompt. A useful format is:\n\nSubject + setting + style + lighting + camera details', { reply_markup: mainKeyboard() }).catch(() => {});
+        return res.status(200).json({ status: 'ok' });
+    }
+
+    if (/^\/examples(?:@[^\s]+)?$/i.test(text)) {
+        await sendTelegramMessage(chatId, 'Try one of these prompts:\n\n• A red fox in a snowy forest, cinematic lighting\n• A cyberpunk city at night, neon rain\n• A watercolor mountain landscape\n• A friendly astronaut exploring a colorful planet', { reply_markup: mainKeyboard() }).catch(() => {});
+        return res.status(200).json({ status: 'ok' });
+    }
+
+    if (/^\/status(?:@[^\s]+)?$/i.test(text)) {
+        await sendTelegramMessage(chatId, 'Image is Here is connected to Telegram and Vercel. To test image generation, send /generate or enter a normal text prompt.', { reply_markup: mainKeyboard() }).catch(() => {});
+        return res.status(200).json({ status: 'ok' });
+    }
+
+    if (/^\/website(?:@[^\s]+)?$/i.test(text)) {
+        await sendTelegramMessage(chatId, 'Website: https://imageishere.vercel.app/', {
+            reply_markup: { inline_keyboard: [[{ text: 'Open website', url: 'https://imageishere.vercel.app/' }]] }
+        }).catch(() => {});
+        return res.status(200).json({ status: 'ok' });
+    }
+
+    if (/^\/support(?:@[^\s]+)?$/i.test(text)) {
+        await sendTelegramMessage(chatId, 'Support:\n• Email: refatseducare@gmail.com\n• GitHub: https://github.com/refatwashere/imageishere\n\nInclude the prompt type and a brief error description.', { reply_markup: mainKeyboard() }).catch(() => {});
+        return res.status(200).json({ status: 'ok' });
+    }
+
+    if (/^\/cancel(?:@[^\s]+)?$/i.test(text)) {
+        await sendTelegramMessage(chatId, 'There is no active prompt session to cancel. Send /generate or enter a new prompt.', { reply_markup: mainKeyboard() }).catch(() => {});
         return res.status(200).json({ status: 'ok' });
     }
 
@@ -99,6 +231,8 @@ module.exports = async function handler(req, res) {
     let loadingMessageId;
 
     try {
+        await sendTelegramChatAction(chatId, 'upload_photo');
+
         const loading = await axios.post(
             `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`,
             { chat_id: chatId, text: '⏳ Generating image... This may take up to 60 seconds.' },
