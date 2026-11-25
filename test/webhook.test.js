@@ -63,6 +63,7 @@ test('fallback image URLs are valid public URLs', () => {
     const url = getFallbackImageUrl('A red fox in a snowy forest');
     assert.match(url, /^https:\/\/image\.pollinations\.ai\/prompt\/A%20red%20fox/);
     assert.match(url, /[?&]nologo=true/);
+    assert.match(url, /[?&]n=1(?:&|$)/);
 });
 
 test('inline mode returns a prompt article', () => {
