@@ -16,3 +16,6 @@ yarn-error.log*
 # Local/archived files
 .old/
 Readme-beta.md
+
+.vercel
+.env*.local
