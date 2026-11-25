@@ -1,6 +1,7 @@
 require('dotenv').config();
 
 const axios = require('axios');
+const { waitUntil } = require('@vercel/functions');
 const { generateImageViaPerchance } = require('../lib/image-generator');
 
 async function sendTelegramMessage(chatId, text, options = {}) {
@@ -154,7 +155,7 @@ async function deleteTelegramMessage(chatId, messageId) {
     }, { timeout: 10000 }).catch(() => {});
 }
 
-module.exports = async function handler(req, res) {
+module.exports = async function handler(req, res, context) {
     if (req.method === 'GET') {
         ensureBotInterface().catch(() => {});
         return res.status(200).json({ status: 'ok', service: 'Image is Here webhook' });
@@ -294,19 +295,23 @@ module.exports = async function handler(req, res) {
         return res.status(200).json({ status: 'prompt_too_long' });
     }
 
-    void (async () => {
-        let loadingMessageId;
+    let loadingMessageId;
 
+    try {
+        await sendTelegramChatAction(chatId, 'upload_photo');
+
+        const loading = await axios.post(
+            `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`,
+            { chat_id: chatId, text: '⏳ Generating image... This may take up to 60 seconds.' },
+            { timeout: 10000 }
+        );
+        loadingMessageId = loading.data?.result?.message_id;
+    } catch (error) {
+        console.error('Failed to send image loading status:', error.response?.data || error.message);
+    }
+
+    const generationTask = (async () => {
         try {
-            await sendTelegramChatAction(chatId, 'upload_photo');
-
-            const loading = await axios.post(
-                `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`,
-                { chat_id: chatId, text: '⏳ Generating image... This may take up to 60 seconds.' },
-                { timeout: 10000 }
-            );
-            loadingMessageId = loading.data?.result?.message_id;
-
             const imageUrl = await generateImageViaPerchance(text);
 
             await sendTelegramPhoto(
@@ -323,6 +328,14 @@ module.exports = async function handler(req, res) {
             }
         }
     })();
+
+    if (context?.waitUntil) {
+        context.waitUntil(generationTask);
+    } else if (typeof waitUntil === 'function') {
+        waitUntil(generationTask);
+    } else {
+        generationTask.catch(() => {});
+    }
 
     return res.status(200).json({ status: 'accepted' });
 };
