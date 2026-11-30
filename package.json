@@ -28,7 +28,8 @@
     "@vercel/functions": "^3.11.3",
     "axios": "^1.21.1",
     "dotenv": "^18.0.10",
-    "node-telegram-bot-api": "^2.4.1"
+    "node-telegram-bot-api": "^2.4.1",
+    "openai": "^4.0.0"
   },
   "devDependencies": {
     "nodemon": "^3.0.1"

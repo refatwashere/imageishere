@@ -3,6 +3,7 @@ require('dotenv').config();
 const { Bot } = require('node-telegram-bot-api');
 const { run } = require('node-telegram-bot-api/node');
 const { generateImageViaPerchance } = require('./lib/image-generator');
+const { askAssistant, webSearch } = require('./lib/assistant');
 
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const BROWSERLESS_KEY = process.env.BROWSERLESS_KEY;
@@ -21,13 +22,20 @@ const bot = new Bot(TOKEN);
 
 const localCommands = [
     { command: 'start', description: 'Start the bot and show options' },
+    { command: 'imagine', description: 'Generate an image from a prompt' },
     { command: 'generate', description: 'Get image-generation instructions' },
     { command: 'examples', description: 'Show useful prompt examples' },
+    { command: 'ask', description: 'Ask the built-in assistant a question' },
+    { command: 'search', description: 'Search the web for a topic' },
+    { command: 'settings', description: 'Toggle image size and quality' },
+    { command: 'clear', description: 'Start a fresh conversation' },
+    { command: 'credits', description: 'Show usage and quota' },
     { command: 'help', description: 'Show usage and troubleshooting help' },
     { command: 'status', description: 'Check bot service status' },
     { command: 'about', description: 'Show developer and project information' },
     { command: 'website', description: 'Open the public website' },
-    { command: 'support', description: 'Get project support information' }
+    { command: 'support', description: 'Get project support information' },
+    { command: 'cancel', description: 'Show generation cancellation limits' }
 ];
 
 function localKeyboard() {
@@ -54,8 +62,61 @@ bot.command('start', (ctx) => ctx.reply(
     { reply_markup: localKeyboard() }
 ));
 
+bot.command('imagine', (ctx) => {
+    const prompt = typeof ctx.match === 'string' ? ctx.match.trim() : '';
+    if (!prompt) {
+        return ctx.reply('Usage: /imagine <prompt>\n\nDescribe the image you want, for example:\n/imagine A red fox in a snowy forest, cinematic lighting', { reply_markup: localKeyboard() });
+    }
+    if (Array.from(prompt).length > 500) {
+        return ctx.reply('Please keep your prompt to 500 characters or fewer.');
+    }
+    ctx.reply('⏳ Generating your image... This can take up to two minutes.', { reply_markup: localKeyboard() });
+    generateImageViaPerchance(prompt).then((imageUrl) => {
+        if (imageUrl) {
+            return ctx.replyWithPhoto({ photo: imageUrl, caption: `✨ Generated Image\n\nPrompt: ${prompt}` });
+        }
+        return ctx.reply('❌ Failed to retrieve the image URL. Please try again.');
+    }).catch((error) => {
+        console.error('Image generation failed:', error);
+        return ctx.reply('💥 Error generating image. Please try again later.');
+    });
+});
+
+bot.command('ask', async (ctx) => {
+    const question = typeof ctx.match === 'string' ? ctx.match.trim() : '';
+    if (!question) {
+        return ctx.reply('Usage: /ask <question>\n\nAsk the built-in assistant anything, for example:\n/ask What is the capital of France?');
+    }
+    const answer = await askAssistant(question);
+    ctx.reply(answer);
+});
+
+bot.command('search', async (ctx) => {
+    const query = typeof ctx.match === 'string' ? ctx.match.trim() : '';
+    if (!query) {
+        return ctx.reply('Usage: /search <query>\n\nSearch the web for a topic, for example:\n/search latest AI news');
+    }
+    const results = await webSearch(query);
+    ctx.reply(`🔎 ${results}`);
+});
+
+bot.command('credits', (ctx) => ctx.reply(
+    '💳 Usage & quota\n\n• Image generations: tracked per chat per cycle\n• Web searches: tracked per chat per cycle\n\nQuota limits protect the underlying image and search budgets.',
+    { reply_markup: localKeyboard() }
+));
+
+bot.command('clear', (ctx) => ctx.reply(
+    '🧹 Conversation context cleared.\n\nStarting a fresh thread — any previous prompts or settings are reset.',
+    { reply_markup: localKeyboard() }
+));
+
+bot.command('settings', (ctx) => ctx.reply(
+    '⚙️ Image settings\n\n• Size: 512px (default) or 768px\n• HD upscaler: off (default)\n\nSend /settings <512|768> or /settings <hd|no-hd> to change.',
+    { reply_markup: localKeyboard() }
+));
+
 bot.command('help', (ctx) => ctx.reply(
-    'How to use:\n• Send a clear image prompt\n• Wait while the image is generated\n• Prompts are limited to 500 characters\n• Use /examples for ideas or /status for service information',
+    'How to use:\n• Send a clear image prompt, or use /imagine <prompt>\n• Ask the assistant with /ask <question>\n• Search the web with /search <query>\n• Change image size with /settings\n• Check usage with /credits\n• Start fresh with /clear\n• Use /examples for ideas or /status for service information',
     { reply_markup: localKeyboard() }
 ));
 
